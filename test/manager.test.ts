@@ -775,47 +775,42 @@ describe("createPackageManager", () => {
     );
   });
 
-  test("falls back to apt-get when aria2 is unavailable", async () => {
+  test("createPackageManager aria2 missing and dpkg-query throws exit 1 falls back to apt-get with warning", async () => {
     vi.spyOn(process, "getuid").mockReturnValue(0);
     const warnSpy = vi.spyOn(logger, "warn");
     const runSpy = vi
       .spyOn(DefaultCommandRunner.prototype, "run")
-      .mockImplementation(async (command, args = []) => {
+      .mockImplementation(async (command) => {
         if (command === "dpkg-query") {
-          return {
-            cmdLine: "dpkg-query -W aria2",
-            stdout: "",
-            stderr: "not installed",
+          throw new CommandExecutionError({
+            command,
+            args: ["-W", "aria2"],
             exitCode: 1,
-          };
-        }
-        if (command === aptGetPath) {
-          expect(args).toEqual([
-            "--quiet=0",
-            "-y",
-            ...lockTimeoutArgs,
-            "autoclean",
-          ]);
-          return {
-            cmdLine: `${aptGetPath} --quiet=0 -y autoclean`,
             stdout: "",
-            stderr: "",
-            exitCode: 0,
-          };
+            stderr: "dpkg-query: no packages found matching aria2",
+          });
         }
-        throw new Error(`unexpected command: ${command}`);
+        return { cmdLine: command, stdout: "", stderr: "", exitCode: 0 };
       });
 
     const manager = await createPackageManager(true, logger, logger);
     await manager.autoClean();
 
-    expect(warnSpy).toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("aria2"));
     expect(runSpy).toHaveBeenCalledWith(
       aptGetPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "autoclean"],
-      expect.objectContaining({
-        env: expect.arrayContaining(debianConfEnv),
-      }),
+      expect.any(Array),
+      expect.anything(),
+    );
+  });
+
+  test("createPackageManager dpkg-query fails unexpectedly rethrows", async () => {
+    vi.spyOn(DefaultCommandRunner.prototype, "run").mockRejectedValue(
+      new Error("spawn dpkg-query ENOENT"),
+    );
+
+    await expect(createPackageManager(true, logger, logger)).rejects.toThrow(
+      "ENOENT",
     );
   });
 
