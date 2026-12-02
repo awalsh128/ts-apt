@@ -432,12 +432,22 @@ async function isAptFastAvailable(
   runner: CommandRunner,
   logger: winston.Logger,
 ): Promise<boolean> {
-  const result = await runner.run("dpkg-query", ["-W", "aria2"], {
-    env: [...aptEnv],
-  });
-  if (result.exitCode === 0) {
+  try {
+    await runner.run("dpkg-query", ["-W", "aria2"], { env: [...aptEnv] });
     return true;
+  } catch (error) {
+    // dpkg-query exits 1 when the package is unknown. Anything else (timeout,
+    // signal, missing binary) is unexpected and must surface.
+    if (
+      !(error instanceof CommandExecutionError) ||
+      error.exitCode !== 1 ||
+      error.signal
+    ) {
+      throw error;
+    }
   }
+  // The warning is logged through the caller's logger, so a GitHub Actions
+  // logger surfaces it as a job annotation.
   logger.warn(
     `apt-fast is unavailable since dependency aria2 is not installed. Using apt-get instead`,
   );
