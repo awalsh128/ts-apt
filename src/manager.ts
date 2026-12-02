@@ -454,8 +454,6 @@ async function isAptFastAvailable(
     if (!isPackageNotFound(error)) {
       throw error;
     }
-    // Logged through the caller's logger, so a GitHub Actions logger
-    // surfaces it as a job annotation.
     logger.warn(
       `apt-fast is unavailable since dependency aria2 is not installed. Using apt-get instead`,
     );
