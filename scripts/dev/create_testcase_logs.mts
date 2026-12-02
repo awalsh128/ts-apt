@@ -27,9 +27,9 @@ const APT_BINARY = "/usr/bin/apt";
 const APT_CACHE_BINARY = "/usr/bin/apt-cache";
 const DPKG_QUERY_BINARY = "/usr/bin/dpkg-query";
 
-const APT_GET_DEFAULT_ARGS = ["--quiet=0", "-y"] as const;
+const APT_GET_DEFAULT_ARGS = ["--quiet=1", "-y"] as const;
 const APT_LOCK_TIMEOUT_ARGS = ["-o", "DPkg::Lock::Timeout=-1"] as const;
-const APT_CACHE_DEFAULT_ARGS = ["--quiet=0", "--no-all-versions"] as const;
+const APT_CACHE_DEFAULT_ARGS = ["--quiet=1", "--no-all-versions"] as const;
 
 const APT_FLAGS = {
   fixBroken: "-f",
@@ -57,7 +57,7 @@ function buildAptReadCmd(
   operation: string,
   args: readonly string[] = [],
 ): string {
-  return `${APT_BINARY} --quiet=0 ${[operation, ...args].join(" ")}`;
+  return `${APT_BINARY} --quiet=1 ${[operation, ...args].join(" ")}`;
 }
 
 function buildAptCacheCmd(
