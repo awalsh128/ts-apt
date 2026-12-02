@@ -60,7 +60,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
       {
         stdout: "Inst vim (2:9.0 Ubuntu:24.04/noble [amd64])\n",
         stderr: "",
@@ -74,7 +74,7 @@ describe("apt manager", () => {
     expect(out).toHaveLength(1);
     expect(runner.calls[0]?.command).toBe(aptPath);
     expect(runner.calls[0]?.args).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       ...lockTimeoutArgs,
       "install",
@@ -88,7 +88,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "autoclean"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "autoclean"],
       {
         stdout: "Done",
         stderr: "",
@@ -99,7 +99,7 @@ describe("apt manager", () => {
     await createManager(runner).autoClean();
 
     expect(runner.calls[0]?.args).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       ...lockTimeoutArgs,
       "autoclean",
@@ -110,7 +110,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "autoremove"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "autoremove"],
       {
         stdout: "Remv vim [2:9.0] [base-files:amd64 ]\n",
         stderr: "",
@@ -207,7 +207,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setError(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "python"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "python"],
       new CommandExecutionError({
         command: aptPath,
         args: [],
@@ -245,7 +245,7 @@ describe("apt manager", () => {
     });
     runner.setError(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
       original,
     );
 
@@ -255,7 +255,7 @@ describe("apt manager", () => {
   });
 
   test("install simulate enabled passes simulate flag", async () => {
-    const simulateArgs = ["--quiet=0", "-y", "--simulate", ...lockTimeoutArgs];
+    const simulateArgs = ["--quiet=1", "-y", "--simulate", ...lockTimeoutArgs];
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
@@ -277,7 +277,7 @@ describe("apt manager", () => {
     await manager.install([pkg("vim")]);
 
     expect(runner.calls[0]?.args.slice(0, 3)).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       "--simulate",
     ]);
@@ -287,7 +287,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
       { stdout: "", stderr: "", exitCode: 0 },
     );
     new AptPackageManager(
@@ -307,7 +307,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "install", "-f", "-qq", "vim"],
       { stdout: "", stderr: "", exitCode: 0 },
     );
 
@@ -318,7 +318,7 @@ describe("apt manager", () => {
 
   test("list upgradable parses apt output", async () => {
     const runner = new MockCommandRunner();
-    runner.setResult(aptPath, ["--quiet=0", "-y", "list", "--upgradable"], {
+    runner.setResult(aptPath, ["--quiet=1", "-y", "list", "--upgradable"], {
       stdout:
         "vim/focal-updates,focal-security 2:9.0 amd64 [upgradable from: 2:8.2]\n",
       stderr: "",
@@ -345,7 +345,7 @@ describe("apt manager", () => {
     runner.setResult(
       aptPath,
       [
-        "--quiet=0",
+        "--quiet=1",
         "-y",
         ...lockTimeoutArgs,
         "remove",
@@ -363,7 +363,7 @@ describe("apt manager", () => {
     await createManager(runner).remove([pkg("vim")]);
 
     expect(runner.calls[0]?.args).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       ...lockTimeoutArgs,
       "remove",
@@ -377,7 +377,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "remove", "-f", "vim"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "remove", "-f", "vim"],
       {
         stdout: "Removing vim (2:9.0) ...\n",
         stderr: "",
@@ -388,7 +388,7 @@ describe("apt manager", () => {
     await createManager(runner).remove([pkg("vim")], false);
 
     expect(runner.calls[0]?.args).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       ...lockTimeoutArgs,
       "remove",
@@ -399,7 +399,7 @@ describe("apt manager", () => {
 
   test("search parses apt results", async () => {
     const runner = new MockCommandRunner();
-    runner.setResult(aptPath, ["--quiet=0", "-y", "search", "vim"], {
+    runner.setResult(aptPath, ["--quiet=1", "-y", "search", "vim"], {
       stdout: [
         "Sorting... Done",
         "Full Text Search... Done",
@@ -433,7 +433,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", "search", "vim", "--names-only"],
+      ["--quiet=1", "-y", "search", "vim", "--names-only"],
       {
         stdout: "vim/focal 2:8.1.2269-1ubuntu5 amd64\n  Vi IMproved\n",
         stderr: "",
@@ -450,10 +450,10 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setError(
       aptPath,
-      ["--quiet=0", "-y", "search", "ghostpkg"],
+      ["--quiet=1", "-y", "search", "ghostpkg"],
       new CommandExecutionError({
         command: aptPath,
-        args: ["--quiet=0", "-y", "search", "ghostpkg"],
+        args: ["--quiet=1", "-y", "search", "ghostpkg"],
         exitCode: 1,
         stdout: "",
         stderr: "E: unable to locate package ghostpkg",
@@ -469,7 +469,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "update"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "update"],
       {
         stdout:
           "12 packages can be upgraded. Run 'apt list --upgradable' to see them.\n",
@@ -487,7 +487,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "install", "vim"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "install", "vim"],
       {
         stdout: "Inst vim (2:9.0 Ubuntu:24.04/noble [amd64])\n",
         stderr: "",
@@ -501,7 +501,7 @@ describe("apt manager", () => {
       name: expect.objectContaining({ name: "vim", version: "2:9.0" }),
     });
     expect(runner.calls[0]?.args).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       ...lockTimeoutArgs,
       "install",
@@ -513,7 +513,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "upgrade"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "upgrade"],
       {
         stdout: "Inst vim [2:9.0] (2:9.1 Ubuntu:24.04/noble-updates [amd64])\n",
         stderr: "",
@@ -524,7 +524,7 @@ describe("apt manager", () => {
     await createManager(runner).upgrade();
 
     expect(runner.calls[0]?.args).toEqual([
-      "--quiet=0",
+      "--quiet=1",
       "-y",
       ...lockTimeoutArgs,
       "upgrade",
@@ -535,7 +535,7 @@ describe("apt manager", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "upgrade"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "upgrade"],
       {
         stdout: "Setting up vim (2:9.0) ...\n",
         stderr: "",
@@ -551,7 +551,7 @@ describe("apt manager", () => {
 
   test("getPackageInfo parses apt-cache output", async () => {
     const runner = new MockCommandRunner();
-    runner.setResult(aptPath, ["--quiet=0", "-y", "show", "vim"], {
+    runner.setResult(aptPath, ["--quiet=1", "-y", "show", "vim"], {
       stdout: "Package: vim\nVersion: 2:9.0\nArchitecture: amd64\n\n",
       stderr: "",
       exitCode: 0,
@@ -570,7 +570,7 @@ describe("apt manager", () => {
 
   test("getPackageInfo stderr warning present ignores warning", async () => {
     const runner = new MockCommandRunner();
-    runner.setResult(aptPath, ["--quiet=0", "-y", "show", "vim"], {
+    runner.setResult(aptPath, ["--quiet=1", "-y", "show", "vim"], {
       stdout: "Package: vim\nVersion: 2:9.0\nArchitecture: amd64\n\n",
       stderr:
         "W: Unable to read /etc/apt/apt.conf.d/99github-actions - open (13: Permission denied)\n",
@@ -589,7 +589,7 @@ describe("apt manager", () => {
       .mockImplementation(async (command, args = []) => {
         if (command === aptGetPath) {
           expect(args).toEqual([
-            "--quiet=0",
+            "--quiet=1",
             "-y",
             ...lockTimeoutArgs,
             "autoclean",
@@ -619,7 +619,7 @@ describe("apt manager", () => {
 
     expect(runSpy).toHaveBeenCalledWith(
       aptGetPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "autoclean"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "autoclean"],
       expect.objectContaining({
         env: expect.arrayContaining(debianConfEnv),
       }),
@@ -659,7 +659,7 @@ describe("apt-get privileges", () => {
         "env",
         ...aptEnvAssignments,
         aptGetPath,
-        "--quiet=0",
+        "--quiet=1",
         "-y",
         ...lockTimeoutArgs,
         "update",
@@ -684,7 +684,7 @@ describe("apt-get privileges", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptGetPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "update"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "update"],
       { stdout: "Reading package lists...", stderr: "", exitCode: 0 },
     );
     const manager = new AptPackageManager(
@@ -705,7 +705,7 @@ describe("apt-get privileges", () => {
     const runner = new MockCommandRunner();
     runner.setResult(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "update"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "update"],
       { stdout: "Reading package lists...", stderr: "", exitCode: 0 },
     );
     const manager = new AptPackageManager(
@@ -751,13 +751,13 @@ describe("createPackageManager", () => {
         }
         if (command === aptPath) {
           expect(args).toEqual([
-            "--quiet=0",
+            "--quiet=1",
             "-y",
             ...lockTimeoutArgs,
             "autoclean",
           ]);
           return {
-            cmdLine: `${command} --quiet=0 -y autoclean`,
+            cmdLine: `${command} --quiet=1 -y autoclean`,
             stdout: "",
             stderr: "",
             exitCode: 0,
@@ -773,6 +773,7 @@ describe("createPackageManager", () => {
 
     expect(runSpy).toHaveBeenCalledWith("dpkg-query", ["-W", "aria2"], {
       env: expect.arrayContaining(debianConfEnv),
+      logLevel: "debug",
     });
     const dpkgQueryCall = runSpy.mock.calls.find(
       ([command]) => command === "dpkg-query",
@@ -781,7 +782,7 @@ describe("createPackageManager", () => {
     expect(dpkgQueryCall?.[1]).not.toContain("DPkg::Lock::Timeout=-1");
     expect(runSpy).toHaveBeenCalledWith(
       aptPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "autoclean"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "autoclean"],
       expect.objectContaining({
         env: expect.arrayContaining(debianConfEnv),
       }),
@@ -838,7 +839,7 @@ describe("createPackageManager", () => {
           "exec output",
         );
         return {
-          cmdLine: `${aptPath} --quiet=0 -y autoclean`,
+          cmdLine: `${aptPath} --quiet=1 -y autoclean`,
           stdout: "",
           stderr: "",
           exitCode: 0,
@@ -851,7 +852,7 @@ describe("createPackageManager", () => {
 
     expect(runSpy).toHaveBeenCalledWith(
       aptGetPath,
-      ["--quiet=0", "-y", ...lockTimeoutArgs, "autoclean"],
+      ["--quiet=1", "-y", ...lockTimeoutArgs, "autoclean"],
       expect.objectContaining({
         env: expect.arrayContaining(debianConfEnv),
       }),
@@ -986,5 +987,80 @@ describe("alternatives", () => {
     await createAlternativesManager(runner, false).listAlternatives();
 
     expect(runner.calls[0]?.command).toBe(updateAlternatives);
+  });
+});
+
+// Regression: awalsh128/cache-apt-pkgs-action#334
+describe("command log level", () => {
+  test.each([
+    {
+      method: "listInstalledFiles",
+      act: (manager: AptPackageManager) =>
+        manager.listInstalledFiles(pkg("vim")),
+    },
+    {
+      method: "listAlternatives",
+      act: (manager: AptPackageManager) => manager.listAlternatives(),
+    },
+    {
+      method: "getPackageInfo",
+      act: (manager: AptPackageManager) => manager.getPackageInfo([pkg("vim")]),
+    },
+    {
+      method: "listInstalled",
+      act: (manager: AptPackageManager) => manager.listInstalled(),
+    },
+    {
+      method: "search",
+      act: (manager: AptPackageManager) => manager.search(["vim"]),
+    },
+  ])("$method query runs at debug", async ({ act }) => {
+    const runner = new MockCommandRunner();
+    const runSpy = vi.spyOn(runner, "run").mockResolvedValue({
+      cmdLine: "",
+      stdout: "",
+      stderr: "",
+      exitCode: 0,
+    });
+
+    await act(createManager(runner));
+
+    expect(runSpy.mock.calls[0]?.[2]?.logLevel).toBe("debug");
+  });
+
+  test.each([
+    {
+      method: "install",
+      act: (manager: AptPackageManager) => manager.install([pkg("vim")]),
+    },
+    {
+      method: "update",
+      act: (manager: AptPackageManager) => manager.update(),
+    },
+    {
+      method: "installAlternatives",
+      act: (manager: AptPackageManager) =>
+        manager.installAlternatives([
+          {
+            name: "editor",
+            link: "/usr/bin/editor",
+            path: "/bin/nano",
+            priority: 40,
+            slaves: [],
+          },
+        ]),
+    },
+  ])("$method mutation runs at info", async ({ act }) => {
+    const runner = new MockCommandRunner();
+    const runSpy = vi.spyOn(runner, "run").mockResolvedValue({
+      cmdLine: "",
+      stdout: "",
+      stderr: "",
+      exitCode: 0,
+    });
+
+    await act(createManager(runner));
+
+    expect(runSpy.mock.calls[0]?.[2]?.logLevel).toBe("info");
   });
 });

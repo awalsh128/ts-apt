@@ -67,22 +67,22 @@ export const Binary = {
   Apt: {
     name: "apt",
     path: "/usr/bin/apt",
-    defaultArgs: ["--quiet=0"],
+    defaultArgs: ["--quiet=1"],
   },
   AptCache: {
     name: "apt-cache",
     path: "/usr/bin/apt-cache",
-    defaultArgs: ["--quiet=0", "--no-all-versions"],
+    defaultArgs: ["--quiet=1", "--no-all-versions"],
   },
   AptFast: {
     name: "apt-fast",
     path: resolveBundledPath("apt-fast"),
-    defaultArgs: ["--quiet=0", aptFlags.assumeYes],
+    defaultArgs: ["--quiet=1", aptFlags.assumeYes],
   },
   AptGet: {
     name: "apt-get",
     path: "/usr/bin/apt-get",
-    defaultArgs: ["--quiet=0", aptFlags.assumeYes],
+    defaultArgs: ["--quiet=1", aptFlags.assumeYes],
   },
   Dpkg: {
     name: "dpkg",
@@ -357,12 +357,15 @@ export class AptPackageManager implements PackageManager {
    * Effective invocation:
    * `binary.path ...binary.defaultArgs [-o DPkg::Lock::Timeout=${mutationTimeoutMs}] ...baseArgs`
    *
+   * A command without a `mutationTimeoutMs` or `--install` is a read-only query. Its command line and
+   * output are logged at debug level, since they can run to thousands of lines.
+   *
    * apt-get commands run as `sudo -n env ...aptEnv binary.path ...` when the process is not root.
    *
    * Example composed commands:
    * ```text
-   * /usr/bin/apt-get --quiet=0 --force-yes -o DPkg::Lock::Timeout=-1 install --fix-broken curl
-   * /usr/bin/apt-cache --quiet=0 show xdot
+   * /usr/bin/apt-get --quiet=1 --force-yes -o DPkg::Lock::Timeout=-1 install --fix-broken curl
+   * /usr/bin/apt-cache --quiet=1 show xdot
    * ```
    *
    * @param binary Binary metadata (path plus default args).
@@ -387,15 +390,18 @@ export class AptPackageManager implements PackageManager {
     // non-interactive settings across sudo's environment reset.
     // update-alternatives is read-only only for --get-selections and --query; --install writes /etc and
     // /var/lib/dpkg, so it needs the same elevation.
-    const needsRoot =
-      binary.name === "apt-get" ||
-      (binary.name === "update-alternatives" && args.includes("--install"));
+    const installsAlternative =
+      binary.name === "update-alternatives" && args.includes("--install");
+    const needsRoot = binary.name === "apt-get" || installsAlternative;
+    const isQuery = mutationTimeoutMs === undefined && !installsAlternative;
+    const logLevel = isQuery ? "debug" : "info";
     if (needsRoot && !this.isRoot) {
       return this.runner.run(
         "sudo",
         ["-n", "env", ...aptEnv, binary.path, ...args],
         {
           env: [...aptEnv],
+          logLevel,
           ...(mutationTimeoutMs === undefined
             ? {}
             : { timeoutMs: mutationTimeoutMs }),
@@ -404,6 +410,7 @@ export class AptPackageManager implements PackageManager {
     }
     return this.runner.run(binary.path, args, {
       env: [...aptEnv],
+      logLevel,
       // Mutating commands (e.g. install) can take minutes, so they use the
       // caller's timeout (-1 for none) instead of the runner default.
       ...(mutationTimeoutMs === undefined
@@ -448,7 +455,10 @@ async function isAptFastAvailable(
   logger: winston.Logger,
 ): Promise<boolean> {
   try {
-    await runner.run("dpkg-query", ["-W", "aria2"], { env: [...aptEnv] });
+    await runner.run("dpkg-query", ["-W", "aria2"], {
+      env: [...aptEnv],
+      logLevel: "debug",
+    });
     return true;
   } catch (error) {
     if (!isPackageNotFound(error)) {
@@ -492,7 +502,7 @@ export async function createPackageManager(
   });
 
   commandExecLogger ??= winston.createLogger({
-    level: "debug",
+    level: "info",
     format: winston.format.printf(({ message }) => {
       return String(message);
     }),

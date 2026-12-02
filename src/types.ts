@@ -113,6 +113,13 @@ export interface CommandOptions {
    * When omitted, standard input is left open and unused.
    */
   input?: string | Buffer;
+  /**
+   * Level the command line and its output are logged at. Defaults to `"info"`.
+   *
+   * Use `"debug"` for queries whose output is only of interest when troubleshooting.
+   * A failed command is logged at error level either way.
+   */
+  logLevel?: "info" | "debug";
 }
 
 /**
@@ -338,7 +345,7 @@ export interface PackageManager {
   update(timeoutMs?: number): Promise<number>;
 
   /**
-   * Retrieves package metadata via `apt-cache --quiet=0 --no-all-versions show <package...>`.
+   * Retrieves package metadata via `apt-cache --quiet=1 --no-all-versions show <package...>`.
    *
    * Example output (parsed):
    * ```text

@@ -56,23 +56,67 @@ function getEnv(options: CommandOptions) {
   return env;
 }
 
-/** Accumulates child output while mirroring it to the exec logger. */
+/**
+ * Returns the text a terminal would be left showing for one line of output,
+ * i.e. without the progress text that a carriage return overwrote.
+ */
+function toVisibleLine(line: string) {
+  return line.replace(/\r+$/, "").split("\r").at(-1) ?? "";
+}
+
+/** Logs a stream's chunks as whole lines, skipping blank ones. */
+function createLineLogger(log: (line: string) => void) {
+  let pending = "";
+  const logLine = (line: string) => {
+    const visible = toVisibleLine(line);
+    if (visible.trim().length > 0) {
+      log(visible);
+    }
+  };
+  return {
+    write(text: string) {
+      const lines = (pending + text).split("\n");
+      pending = lines.pop() ?? "";
+      lines.forEach(logLine);
+    },
+    /** Logs a last line that has no newline. */
+    flush() {
+      logLine(pending);
+      pending = "";
+    },
+  };
+}
+
+/**
+ * Accumulates child output while mirroring it to the exec logger.
+ *
+ * Both streams are logged at the same level: APT and dpkg write warnings and
+ * progress to stderr on success, and only the exit code says a command failed.
+ */
 function captureOutput(
   child: ChildProcess,
   execLogger: winston.Logger,
-): Output {
+  logLevel: NonNullable<CommandOptions["logLevel"]>,
+) {
   const output: Output = { stdout: "", stderr: "" };
+  const log = (line: string) => execLogger[logLevel](line);
+  const stdoutLines = createLineLogger(log);
+  const stderrLines = createLineLogger(log);
   child.stdout?.on("data", (chunk: Buffer) => {
     const str = chunk.toString("utf8");
     output.stdout += str;
-    execLogger.info(str);
+    stdoutLines.write(str);
   });
   child.stderr?.on("data", (chunk: Buffer) => {
     const str = chunk.toString("utf8");
     output.stderr += str;
-    execLogger.error(str);
+    stderrLines.write(str);
   });
-  return output;
+  const flush = () => {
+    stdoutLines.flush();
+    stderrLines.flush();
+  };
+  return { output, flush };
 }
 
 /**
@@ -162,10 +206,11 @@ export class DefaultCommandRunner implements CommandRunner {
   ): Promise<CommandResult> {
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const cmdLine = `${command} ${args.join(" ")}`;
-    this.appLogger.info(`Executing command: ${cmdLine}`);
+    const logLevel = options.logLevel ?? "info";
+    this.appLogger[logLevel](`Executing command: ${cmdLine}`);
 
     const child = spawn(command, args, { env: getEnv(options), stdio: "pipe" });
-    const output = captureOutput(child, this.execLogger);
+    const { output, flush } = captureOutput(child, this.execLogger, logLevel);
     if (options.input !== undefined) {
       child.stdin?.end(options.input);
     }
@@ -178,6 +223,9 @@ export class DefaultCommandRunner implements CommandRunner {
         `Command '${cmdLine}' failed with error:\n${JSON.stringify(error)}`,
       );
       throw error;
+    } finally {
+      // A timed out command settles before its streams end.
+      flush();
     }
 
     if (exit.exitCode === 0 && !exit.signal) {
