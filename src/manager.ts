@@ -413,6 +413,9 @@ export class AptPackageManager implements PackageManager {
   }
 }
 
+/** Exit code `dpkg-query -W` returns when the package is not installed. */
+const DPKG_QUERY_NOT_FOUND_EXIT_CODE = 1;
+
 /**
  * Checks whether apt-fast can be used by verifying the aria2 dependency.
  *
@@ -436,13 +439,13 @@ async function isAptFastAvailable(
     await runner.run("dpkg-query", ["-W", "aria2"], { env: [...aptEnv] });
     return true;
   } catch (error) {
-    // dpkg-query exits 1 when the package is unknown. Anything else (timeout,
-    // signal, missing binary) is unexpected and must surface.
-    if (
-      !(error instanceof CommandExecutionError) ||
-      error.exitCode !== 1 ||
-      error.signal
-    ) {
+    // Anything other than "package not found" (timeout, signal, missing
+    // binary) is unexpected and must surface.
+    const isPackageNotFound =
+      error instanceof CommandExecutionError &&
+      error.exitCode === DPKG_QUERY_NOT_FOUND_EXIT_CODE &&
+      !error.signal;
+    if (!isPackageNotFound) {
       throw error;
     }
   }

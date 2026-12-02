@@ -723,6 +723,19 @@ describe("apt-get privileges", () => {
   });
 });
 
+function dpkgQueryError(params: {
+  exitCode: number;
+  signal?: NodeJS.Signals;
+}): CommandExecutionError {
+  return new CommandExecutionError({
+    command: "dpkg-query",
+    args: ["-W", "aria2"],
+    stdout: "",
+    stderr: "dpkg-query: no packages found matching aria2",
+    ...params,
+  });
+}
+
 describe("createPackageManager", () => {
   test("uses apt-fast when aria2 is available", async () => {
     const runSpy = vi
@@ -775,20 +788,15 @@ describe("createPackageManager", () => {
     );
   });
 
-  test("createPackageManager aria2 missing and dpkg-query throws exit 1 falls back to apt-get with warning", async () => {
+  // Regression: #100 (dpkg-query exit 1 made createPackageManager throw).
+  test("aria2 missing falls back to apt-get and warns", async () => {
     vi.spyOn(process, "getuid").mockReturnValue(0);
     const warnSpy = vi.spyOn(logger, "warn");
     const runSpy = vi
       .spyOn(DefaultCommandRunner.prototype, "run")
       .mockImplementation(async (command) => {
         if (command === "dpkg-query") {
-          throw new CommandExecutionError({
-            command,
-            args: ["-W", "aria2"],
-            exitCode: 1,
-            stdout: "",
-            stderr: "dpkg-query: no packages found matching aria2",
-          });
+          throw dpkgQueryError({ exitCode: 1 });
         }
         return { cmdLine: command, stdout: "", stderr: "", exitCode: 0 };
       });
@@ -804,13 +812,21 @@ describe("createPackageManager", () => {
     );
   });
 
-  test("createPackageManager dpkg-query fails unexpectedly rethrows", async () => {
-    vi.spyOn(DefaultCommandRunner.prototype, "run").mockRejectedValue(
-      new Error("spawn dpkg-query ENOENT"),
-    );
+  test.each([
+    {
+      name: "unexpected exit code",
+      error: dpkgQueryError({ exitCode: 2 }),
+    },
+    {
+      name: "termination by signal",
+      error: dpkgQueryError({ exitCode: 1, signal: "SIGTERM" }),
+    },
+    { name: "missing binary", error: new Error("spawn dpkg-query ENOENT") },
+  ])("dpkg-query fails with $name rethrows", async ({ error }) => {
+    vi.spyOn(DefaultCommandRunner.prototype, "run").mockRejectedValue(error);
 
-    await expect(createPackageManager(true, logger, logger)).rejects.toThrow(
-      "ENOENT",
+    await expect(createPackageManager(true, logger, logger)).rejects.toBe(
+      error,
     );
   });
 
