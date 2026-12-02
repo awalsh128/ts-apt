@@ -417,6 +417,18 @@ export class AptPackageManager implements PackageManager {
 const DPKG_QUERY_NOT_FOUND_EXIT_CODE = 1;
 
 /**
+ * Whether `error` means dpkg-query ran and found no such package. A timeout,
+ * a signal or a missing binary is something else and must surface.
+ */
+function isPackageNotFound(error: unknown): error is CommandExecutionError {
+  return (
+    error instanceof CommandExecutionError &&
+    error.exitCode === DPKG_QUERY_NOT_FOUND_EXIT_CODE &&
+    !error.signal
+  );
+}
+
+/**
  * Checks whether apt-fast can be used by verifying the aria2 dependency.
  *
  * Command executed:
@@ -439,22 +451,16 @@ async function isAptFastAvailable(
     await runner.run("dpkg-query", ["-W", "aria2"], { env: [...aptEnv] });
     return true;
   } catch (error) {
-    // Anything other than "package not found" (timeout, signal, missing
-    // binary) is unexpected and must surface.
-    const isPackageNotFound =
-      error instanceof CommandExecutionError &&
-      error.exitCode === DPKG_QUERY_NOT_FOUND_EXIT_CODE &&
-      !error.signal;
-    if (!isPackageNotFound) {
+    if (!isPackageNotFound(error)) {
       throw error;
     }
+    // Logged through the caller's logger, so a GitHub Actions logger
+    // surfaces it as a job annotation.
+    logger.warn(
+      `apt-fast is unavailable since dependency aria2 is not installed. Using apt-get instead`,
+    );
+    return false;
   }
-  // The warning is logged through the caller's logger, so a GitHub Actions
-  // logger surfaces it as a job annotation.
-  logger.warn(
-    `apt-fast is unavailable since dependency aria2 is not installed. Using apt-get instead`,
-  );
-  return false;
 }
 
 /**
